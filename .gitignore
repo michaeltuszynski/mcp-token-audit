@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Generated artifacts
+defer-manifest.json
+*.csv
+
+# OS
+.DS_Store
+node_modules
+.venv
+dist
+__pycache__
+*.egg-info
+snapshots.json

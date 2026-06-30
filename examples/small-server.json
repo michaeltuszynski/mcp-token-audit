@@ -1,0 +1,39 @@
+{
+  "tools": [
+    {
+      "name": "get_weather",
+      "description": "Return the current weather conditions for a given city. Includes temperature, humidity, wind speed, and a short text summary.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "city": { "type": "string", "description": "City name, e.g. 'Portland, OR'." },
+          "units": { "type": "string", "enum": ["metric", "imperial"], "default": "metric" }
+        },
+        "required": ["city"]
+      }
+    },
+    {
+      "name": "list_alerts",
+      "description": "List active severe-weather alerts for a region.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "region": { "type": "string", "description": "Region or state code." }
+        },
+        "required": ["region"]
+      }
+    },
+    {
+      "name": "get_forecast",
+      "description": "Return a multi-day forecast for a city, one entry per day with high/low temperatures and conditions.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "city": { "type": "string" },
+          "days": { "type": "integer", "minimum": 1, "maximum": 14, "default": 5 }
+        },
+        "required": ["city"]
+      }
+    }
+  ]
+}

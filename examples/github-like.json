@@ -1,0 +1,431 @@
+{
+  "tools": [
+    {
+      "name": "search_repositories",
+      "description": "Search hosted code repositories by free-text query. Supports qualifiers such as language, owner, and visibility. Returns a paginated list of repositories with name, owner, description, primary language, star count, and last-updated timestamp. Use this to discover repositories before fetching their contents.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string", "description": "Free-text search query, optionally with qualifiers like 'language:python'." },
+          "owner": { "type": "string", "description": "Restrict results to repositories owned by this user or organization." },
+          "language": { "type": "string", "description": "Restrict results to a primary programming language." },
+          "visibility": { "type": "string", "enum": ["public", "private", "all"], "default": "all" },
+          "sort": { "type": "string", "enum": ["stars", "updated", "name"], "default": "stars" },
+          "per_page": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
+          "page": { "type": "integer", "minimum": 1, "default": 1 }
+        },
+        "required": ["query"]
+      }
+    },
+    {
+      "name": "get_repository",
+      "description": "Fetch metadata for a single repository, including description, default branch, topics, license, open-issue count, and fork/star counts.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" }
+        },
+        "required": ["owner", "repo"]
+      }
+    },
+    {
+      "name": "get_file_contents",
+      "description": "Retrieve the contents of a file or the listing of a directory at a given path and ref. For files, returns the decoded text and size; for directories, returns the list of entries with their types.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "path": { "type": "string", "description": "Path within the repository. Empty string returns the root listing." },
+          "ref": { "type": "string", "description": "Branch, tag, or commit SHA. Defaults to the default branch." }
+        },
+        "required": ["owner", "repo", "path"]
+      }
+    },
+    {
+      "name": "create_or_update_file",
+      "description": "Create a new file or update an existing one in a single commit. Requires the file path, the new content, and a commit message. When updating, the prior blob SHA must be supplied to avoid clobbering concurrent changes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "path": { "type": "string" },
+          "content": { "type": "string", "description": "New file content as UTF-8 text." },
+          "message": { "type": "string", "description": "Commit message." },
+          "branch": { "type": "string", "description": "Branch to commit to. Defaults to the default branch." },
+          "sha": { "type": "string", "description": "Blob SHA of the file being replaced. Required for updates." }
+        },
+        "required": ["owner", "repo", "path", "content", "message"]
+      }
+    },
+    {
+      "name": "list_commits",
+      "description": "List commits on a branch with author, message, timestamp, and SHA. Supports filtering by path and by author.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "branch": { "type": "string" },
+          "path": { "type": "string", "description": "Only commits touching this path." },
+          "author": { "type": "string" },
+          "per_page": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
+          "page": { "type": "integer", "minimum": 1, "default": 1 }
+        },
+        "required": ["owner", "repo"]
+      }
+    },
+    {
+      "name": "create_branch",
+      "description": "Create a new branch pointing at the head of an existing branch or at a specific commit SHA.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "branch": { "type": "string", "description": "Name of the new branch." },
+          "from_ref": { "type": "string", "description": "Source branch or commit SHA. Defaults to the default branch." }
+        },
+        "required": ["owner", "repo", "branch"]
+      }
+    },
+    {
+      "name": "create_issue",
+      "description": "Open a new issue with a title, optional body, assignees, and labels. Returns the created issue number and URL.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "title": { "type": "string" },
+          "body": { "type": "string" },
+          "assignees": { "type": "array", "items": { "type": "string" } },
+          "labels": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["owner", "repo", "title"]
+      }
+    },
+    {
+      "name": "list_issues",
+      "description": "List issues for a repository filtered by state, labels, assignee, and milestone. Returns issue number, title, state, author, label set, and timestamps.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "state": { "type": "string", "enum": ["open", "closed", "all"], "default": "open" },
+          "labels": { "type": "array", "items": { "type": "string" } },
+          "assignee": { "type": "string" },
+          "milestone": { "type": "string" },
+          "per_page": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
+          "page": { "type": "integer", "minimum": 1, "default": 1 }
+        },
+        "required": ["owner", "repo"]
+      }
+    },
+    {
+      "name": "update_issue",
+      "description": "Modify an existing issue: change its title, body, state, assignees, or labels.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "issue_number": { "type": "integer" },
+          "title": { "type": "string" },
+          "body": { "type": "string" },
+          "state": { "type": "string", "enum": ["open", "closed"] },
+          "assignees": { "type": "array", "items": { "type": "string" } },
+          "labels": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["owner", "repo", "issue_number"]
+      }
+    },
+    {
+      "name": "add_issue_comment",
+      "description": "Add a comment to an existing issue or pull request thread.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "issue_number": { "type": "integer" },
+          "body": { "type": "string" }
+        },
+        "required": ["owner", "repo", "issue_number", "body"]
+      }
+    },
+    {
+      "name": "create_pull_request",
+      "description": "Open a pull request proposing to merge a head branch into a base branch. Supports a title, body, draft flag, and the option to allow maintainer edits. Returns the pull-request number and URL.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "title": { "type": "string" },
+          "head": { "type": "string", "description": "The branch containing the changes." },
+          "base": { "type": "string", "description": "The branch to merge into." },
+          "body": { "type": "string" },
+          "draft": { "type": "boolean", "default": false },
+          "maintainer_can_modify": { "type": "boolean", "default": true }
+        },
+        "required": ["owner", "repo", "title", "head", "base"]
+      }
+    },
+    {
+      "name": "list_pull_requests",
+      "description": "List pull requests filtered by state, head branch, and base branch, sorted by creation or update time.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "state": { "type": "string", "enum": ["open", "closed", "all"], "default": "open" },
+          "head": { "type": "string" },
+          "base": { "type": "string" },
+          "sort": { "type": "string", "enum": ["created", "updated", "popularity"], "default": "created" },
+          "per_page": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
+          "page": { "type": "integer", "minimum": 1, "default": 1 }
+        },
+        "required": ["owner", "repo"]
+      }
+    },
+    {
+      "name": "get_pull_request_files",
+      "description": "List the files changed in a pull request, with per-file additions, deletions, status, and patch text.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "pull_number": { "type": "integer" },
+          "per_page": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
+          "page": { "type": "integer", "minimum": 1, "default": 1 }
+        },
+        "required": ["owner", "repo", "pull_number"]
+      }
+    },
+    {
+      "name": "create_pull_request_review",
+      "description": "Submit a review on a pull request as an approval, a change request, or a comment. Supports an overall body and an array of inline path/line comments.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "pull_number": { "type": "integer" },
+          "event": { "type": "string", "enum": ["APPROVE", "REQUEST_CHANGES", "COMMENT"] },
+          "body": { "type": "string" },
+          "comments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": { "type": "string" },
+                "line": { "type": "integer" },
+                "body": { "type": "string" }
+              },
+              "required": ["path", "line", "body"]
+            }
+          }
+        },
+        "required": ["owner", "repo", "pull_number", "event"]
+      }
+    },
+    {
+      "name": "merge_pull_request",
+      "description": "Merge an open pull request using a merge commit, squash, or rebase strategy. Optionally set the commit title and message.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "pull_number": { "type": "integer" },
+          "merge_method": { "type": "string", "enum": ["merge", "squash", "rebase"], "default": "merge" },
+          "commit_title": { "type": "string" },
+          "commit_message": { "type": "string" }
+        },
+        "required": ["owner", "repo", "pull_number"]
+      }
+    },
+    {
+      "name": "search_code",
+      "description": "Search file contents across repositories by free-text query with optional qualifiers for repository, path, filename, and language. Returns matching files with snippet fragments.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string" },
+          "repo": { "type": "string", "description": "Restrict to owner/name." },
+          "path": { "type": "string" },
+          "filename": { "type": "string" },
+          "language": { "type": "string" },
+          "per_page": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
+          "page": { "type": "integer", "minimum": 1, "default": 1 }
+        },
+        "required": ["query"]
+      }
+    },
+    {
+      "name": "list_workflow_runs",
+      "description": "List continuous-integration workflow runs for a repository, filtered by workflow file, branch, event, and status. Returns run id, name, conclusion, and timing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "workflow": { "type": "string", "description": "Workflow file name, e.g. 'ci.yml'." },
+          "branch": { "type": "string" },
+          "event": { "type": "string" },
+          "status": { "type": "string", "enum": ["queued", "in_progress", "completed"] },
+          "per_page": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
+          "page": { "type": "integer", "minimum": 1, "default": 1 }
+        },
+        "required": ["owner", "repo"]
+      }
+    },
+    {
+      "name": "create_release",
+      "description": "Publish a release for a repository from a tag. Supports a name, body/changelog text, draft and pre-release flags, and the target commitish to tag if the tag does not yet exist. Returns the release id and HTML URL.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "tag_name": { "type": "string", "description": "Git tag the release is built from." },
+          "target_commitish": { "type": "string", "description": "Branch or SHA to tag if the tag is new. Defaults to the default branch." },
+          "name": { "type": "string", "description": "Human-readable release title." },
+          "body": { "type": "string", "description": "Release notes / changelog in Markdown." },
+          "draft": { "type": "boolean", "default": false },
+          "prerelease": { "type": "boolean", "default": false }
+        },
+        "required": ["owner", "repo", "tag_name"]
+      }
+    },
+    {
+      "name": "list_releases",
+      "description": "List published releases for a repository, newest first, with tag, name, author, asset count, and timestamps.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "per_page": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
+          "page": { "type": "integer", "minimum": 1, "default": 1 }
+        },
+        "required": ["owner", "repo"]
+      }
+    },
+    {
+      "name": "compare_commits",
+      "description": "Compare two commits, branches, or tags and return the list of commits between them along with aggregate file change statistics (additions, deletions, files changed) and per-file patches.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "base": { "type": "string", "description": "Base ref (branch, tag, or SHA)." },
+          "head": { "type": "string", "description": "Head ref (branch, tag, or SHA)." }
+        },
+        "required": ["owner", "repo", "base", "head"]
+      }
+    },
+    {
+      "name": "list_collaborators",
+      "description": "List the collaborators on a repository together with their permission level (read, triage, write, maintain, or admin).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "permission": { "type": "string", "enum": ["read", "triage", "write", "maintain", "admin"] },
+          "per_page": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
+          "page": { "type": "integer", "minimum": 1, "default": 1 }
+        },
+        "required": ["owner", "repo"]
+      }
+    },
+    {
+      "name": "create_webhook",
+      "description": "Register a webhook on a repository so an external service is notified on the chosen events. Requires the payload delivery URL, content type, and the list of events to subscribe to; an optional secret signs each delivery.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "url": { "type": "string", "description": "Payload delivery URL." },
+          "content_type": { "type": "string", "enum": ["json", "form"], "default": "json" },
+          "secret": { "type": "string", "description": "Shared secret used to sign deliveries." },
+          "events": { "type": "array", "items": { "type": "string" }, "description": "Event names to subscribe to, e.g. 'push', 'pull_request'." },
+          "active": { "type": "boolean", "default": true }
+        },
+        "required": ["owner", "repo", "url", "events"]
+      }
+    },
+    {
+      "name": "create_deployment",
+      "description": "Create a deployment request for a ref to a named environment. Supports required status contexts, a transient/production flag, and an arbitrary JSON payload passed through to deployment listeners.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "ref": { "type": "string", "description": "Branch, tag, or SHA to deploy." },
+          "environment": { "type": "string", "default": "production" },
+          "required_contexts": { "type": "array", "items": { "type": "string" } },
+          "transient_environment": { "type": "boolean", "default": false },
+          "production_environment": { "type": "boolean", "default": true },
+          "payload": { "type": "object", "description": "Free-form deployment metadata." }
+        },
+        "required": ["owner", "repo", "ref"]
+      }
+    },
+    {
+      "name": "fork_repository",
+      "description": "Create a fork of a repository under the authenticated account or a chosen organization. Optionally fork only the default branch. Returns the new repository's owner and name.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "organization": { "type": "string", "description": "Org to own the fork. Defaults to the authenticated user." },
+          "name": { "type": "string", "description": "Name for the fork. Defaults to the source name." },
+          "default_branch_only": { "type": "boolean", "default": false }
+        },
+        "required": ["owner", "repo"]
+      }
+    },
+    {
+      "name": "list_branches",
+      "description": "List the branches of a repository with each branch's head commit SHA and whether it is protected. Supports filtering to only protected branches.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "protected": { "type": "boolean", "description": "If true, return only protected branches." },
+          "per_page": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
+          "page": { "type": "integer", "minimum": 1, "default": 1 }
+        },
+        "required": ["owner", "repo"]
+      }
+    },
+    {
+      "name": "get_pull_request_reviews",
+      "description": "List the reviews submitted on a pull request, including the reviewer, state (approved, changes requested, commented, or dismissed), submission time, and review body.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "pull_number": { "type": "integer" },
+          "per_page": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
+          "page": { "type": "integer", "minimum": 1, "default": 1 }
+        },
+        "required": ["owner", "repo", "pull_number"]
+      }
+    }
+  ]
+}
